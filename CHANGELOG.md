@@ -2,6 +2,12 @@
 
 <!--next-version-placeholder-->
 
+## v3.16.2 (2026-11-28)
+
+### Fix
+
+* **deps:** Update dependencies ([`1ff81af`](https://github.com/AresSC2/ares-sc2/commit/1ff81af391f0987719b4697db48c88138395fc0d))
+
 ## v3.16.1 (2026-11-14)
 
 ### Fix
