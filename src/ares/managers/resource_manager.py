@@ -8,9 +8,11 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from cython_extensions import (
+    cy_closer_than,
     cy_closest_to,
     cy_distance_to_squared,
     cy_sorted_by_distance_to,
+    cy_towards,
 )
 from loguru import logger
 from sc2.data import Race
@@ -41,6 +43,12 @@ class ResourceManager(Manager, IManagerMediator):
     """Handles resource collection data structures."""
 
     MINING_RADIUS = 1.35
+    WORKER_RADIUS = 0.375
+    MINERAL_HALF_EXTENTS = (1.0, 0.5)
+    # townhall footprint is 5x5 minus its corner cells: a 5x3 and a 3x5 rectangle
+    TOWNHALL_HALF_EXTENTS = ((2.5, 1.5), (1.5, 2.5))
+    # how far outside the mineral contact point the speed mining target sits
+    MINERAL_TARGET_OFFSET = 0.1
     grid: np.ndarray
 
     def __init__(
@@ -879,7 +887,77 @@ class ResourceManager(Manager, IManagerMediator):
                     )
                     if len(points) == 2:
                         target = center.closest(points)
+            # prefer the shortest straight leg between the mineral and townhall
+            # footprints, unless another mineral field is in the way
+            if cy_distance_to_squared(mf.position, center) < 100.0:
+                mineral_end, townhall_end = self._footprint_mining_leg(
+                    mf.position, center
+                )
+                if not self._leg_blocked(mineral_end, townhall_end, mf):
+                    target = mineral_end
             self.mineral_target_dict[mf.position] = target
+
+    @staticmethod
+    def _closest_points_between_rects(
+        a: Point2,
+        a_half: tuple[float, float],
+        b: Point2,
+        b_half: tuple[float, float],
+    ) -> tuple[Point2, Point2]:
+        """Closest pair of points between two axis aligned rectangles."""
+        pa, pb = [0.0, 0.0], [0.0, 0.0]
+        for i in (0, 1):
+            a_lo, a_hi = a[i] - a_half[i], a[i] + a_half[i]
+            b_lo, b_hi = b[i] - b_half[i], b[i] + b_half[i]
+            if a_hi < b_lo:
+                pa[i], pb[i] = a_hi, b_lo
+            elif b_hi < a_lo:
+                pa[i], pb[i] = a_lo, b_hi
+            else:
+                # overlap on this axis, stay as close to a's centre as possible
+                pa[i] = pb[i] = min(max(a[i], a_lo, b_lo), a_hi, b_hi)
+        return Point2(pa), Point2(pb)
+
+    @classmethod
+    def _footprint_mining_leg(
+        cls, mineral_pos: Point2, townhall_pos: Point2
+    ) -> tuple[Point2, Point2]:
+        """Worker positions at either end of the shortest straight leg between a
+        mineral field footprint and a townhall footprint.
+
+        The mineral end is pushed out by `MINERAL_TARGET_OFFSET` so the queued
+        gather command fires as the worker arrives.
+        """
+        pa, pb = min(
+            (
+                cls._closest_points_between_rects(
+                    mineral_pos, cls.MINERAL_HALF_EXTENTS, townhall_pos, half
+                )
+                for half in cls.TOWNHALL_HALF_EXTENTS
+            ),
+            key=lambda pair: cy_distance_to_squared(pair[0], pair[1]),
+        )
+        return (
+            Point2(cy_towards(pa, pb, cls.WORKER_RADIUS + cls.MINERAL_TARGET_OFFSET)),
+            Point2(cy_towards(pb, pa, cls.WORKER_RADIUS)),
+        )
+
+    def _leg_blocked(self, start: Point2, end: Point2, mineral: Unit) -> bool:
+        """Would a worker walking in a straight line from start to end clip
+        another mineral field?"""
+        half_x: float = self.MINERAL_HALF_EXTENTS[0] + self.WORKER_RADIUS
+        half_y: float = self.MINERAL_HALF_EXTENTS[1] + self.WORKER_RADIUS
+        others: list[Point2] = [
+            mf.position
+            for mf in cy_closer_than(self.ai.mineral_field, 5.0, mineral.position)
+            if mf.tag != mineral.tag
+        ]
+        for i in range(1, 20):
+            point: Point2 = start + (end - start) * (i / 20)
+            for p in others:
+                if abs(point.x - p.x) < half_x and abs(point.y - p.y) < half_y:
+                    return True
+        return False
 
     @staticmethod
     def _get_intersections(

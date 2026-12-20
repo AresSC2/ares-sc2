@@ -110,7 +110,11 @@ class SpeedMining(CombatIndividualBehavior):
                 worker.move(self.resource_target_pos)
                 worker(AbilityId.SMART, self.target, True)
                 return True
-            elif dist > 4.0 and worker.is_gathering:
+            # mineral workers keep their gather order until close: harvest orders
+            # ignore unit collision, a plain move gets body blocked by other workers
+            elif (
+                dist > 4.0 and worker.is_gathering and not self.target.is_mineral_field
+            ):
                 worker.move(self.resource_target_pos)
                 return True
 

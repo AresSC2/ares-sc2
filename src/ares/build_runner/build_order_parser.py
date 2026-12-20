@@ -599,10 +599,8 @@ class BuildOrderParser:
         try:
             supply = int(commands[0])
         except ValueError:
-            logger.warning(
-                f"""{raw_step} should begin with an integer supply count,
-                found {commands[0]}, setting supply target to 0"""
-            )
+            logger.warning(f"""{raw_step} should begin with an integer supply count,
+                found {commands[0]}, setting supply target to 0""")
             supply = 0
 
         # this is the main command of a build order step (worker, gas, expand etc.)
