@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from sc2.position import Point2
 from sc2.unit import Unit
 
 from ares import AresBot
@@ -70,3 +71,28 @@ class TestResourceManager:
         assert new_num_workers_assigned == num_workers_assigned - 1
         assert worker.tag not in resource_manager.worker_to_mineral_patch_dict
         assert worker.tag not in resource_manager.worker_tag_to_townhall_tag
+
+
+def test_closest_points_between_rects():
+    closest = ResourceManager._closest_points_between_rects
+    # mineral above a townhall rect, overlapping on x: straight vertical leg
+    assert closest(Point2((0.5, 6.0)), (1.0, 0.5), Point2((0.0, 0.0)), (2.5, 1.5)) == (
+        Point2((0.5, 5.5)),
+        Point2((0.5, 1.5)),
+    )
+    # mineral diagonal to the townhall: corner to corner
+    assert closest(Point2((-6.5, 4.0)), (1.0, 0.5), Point2((0.0, 0.0)), (2.5, 1.5)) == (
+        Point2((-5.5, 3.5)),
+        Point2((-2.5, 1.5)),
+    )
+
+
+def test_footprint_mining_leg():
+    # mineral straight above the townhall: the worker stands just outside the
+    # mineral (radius + offset) and just outside the townhall's 3x5 part (radius).
+    # Point2 equality allows a small float tolerance
+    mineral_end, townhall_end = ResourceManager._footprint_mining_leg(
+        Point2((0.5, 6.0)), Point2((0.0, 0.0))
+    )
+    assert mineral_end == Point2((0.5, 5.025))
+    assert townhall_end == Point2((0.5, 2.875))
