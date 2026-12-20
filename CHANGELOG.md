@@ -2,6 +2,12 @@
 
 <!--next-version-placeholder-->
 
+## v3.17.0 (2026-12-20)
+
+### Feature
+
+* Shorter speed mining paths using footprint geometry ([`faaa193`](https://github.com/AresSC2/ares-sc2/commit/faaa193668f1c82e909f3c014a921a7ba1146e9c))
+
 ## v3.16.2 (2026-11-28)
 
 ### Fix
