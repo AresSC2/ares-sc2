@@ -450,7 +450,7 @@ class Mining(MacroBehavior):
             Whether this method carries out an action
         """
 
-        if target.is_mineral_field or target.is_vespene_geyser:
+        if target.is_mineral_field:
             try:
                 resource_target_pos: Point2 = mineral_target_dict[target_position]
             except KeyError:
