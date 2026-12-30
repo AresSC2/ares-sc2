@@ -2,6 +2,12 @@
 
 <!--next-version-placeholder-->
 
+## v3.17.1 (2026-12-30)
+
+### Fix
+
+* Only log warning for mineral field ([`396d8b5`](https://github.com/AresSC2/ares-sc2/commit/396d8b575f731572c97ccdf7125b5f65a19e2c3e))
+
 ## v3.17.0 (2026-12-20)
 
 ### Feature
