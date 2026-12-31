@@ -23,6 +23,12 @@ from ares.behaviors.combat.individual.pick_up_cargo import PickUpCargo as PickUp
 from ares.behaviors.combat.individual.place_predictive_aoe import (
     PlacePredictiveAoE as PlacePredictiveAoE,
 )
+from ares.behaviors.combat.individual.preserve_attack import (
+    AttackCompletionGuard as AttackCompletionGuard,
+)
+from ares.behaviors.combat.individual.preserve_attack import (
+    PreserveAttack as PreserveAttack,
+)
 from ares.behaviors.combat.individual.queen_spread_creep import (
     QueenSpreadCreep as QueenSpreadCreep,
 )
